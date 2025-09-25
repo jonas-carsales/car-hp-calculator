@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Jonas's Hire Purchase Calculator</title>
+    <!-- Tailwind CSS CDN for modern, responsive styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f1f5f9; /* A slightly darker, more modern background */
+        }
+        .card {
+            background-color: #ffffff;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 40px rgba(0, 0, 0, 0.12);
+        }
+        .input-group input, .button {
+            transition: all 0.3s ease;
+        }
+        .input-group input:focus {
+            outline: none;
+            border-color: #5850ec;
+            box-shadow: 0 0 0 3px rgba(88, 80, 236, 0.2);
+        }
+        .button {
+            background-image: linear-gradient(to right, #5850ec, #8a7ee9);
+            border: none;
+            color: white;
+            padding: 1rem 2rem;
+            cursor: pointer;
+            font-weight: 700;
+        }
+        .button:hover {
+            background-image: linear-gradient(to right, #8a7ee9, #5850ec);
+            transform: translateY(-2px);
+        }
+        .result-box {
+            background-color: #f8fafc;
+        }
+        th, td {
+            text-align: center;
+        }
+        /* Custom styles for the chart */
+        #loanChart {
+            max-height: 400px; /* Set a max height for better aspect ratio */
+        }
+    </style>
+</head>
+<body class="flex items-center justify-center min-h-screen p-6">
+
+    <div class="card w-full max-w-4xl p-10 rounded-3xl">
+        <h1 class="text-4xl font-extrabold text-center text-gray-800 mb-2">
+            Jonas's Hire Purchase Calculator ✨
+        </h1>
+        <p class="text-gray-500 text-center mb-10">
+            I built this tool for you to get a clearer picture of your loan repayment journey.
+        </p>
+
+        <!-- Input Fields -->
+        <div class="space-y-8 mb-10">
+            <div class="input-group">
+                <label for="principal" class="block text-gray-700 font-medium mb-2">Loan Amount ($)</label>
+                <input type="number" id="principal" placeholder="e.g., 20000" class="w-full p-4 rounded-xl border-2 border-gray-200 focus:border-purple-500">
+            </div>
+            <div class="input-group">
+                <label for="rate" class="block text-gray-700 font-medium mb-2">Annual Interest Rate (%)</label>
+                <input type="number" id="rate" placeholder="e.g., 5" class="w-full p-4 rounded-xl border-2 border-gray-200 focus:border-purple-500">
+            </div>
+            <div class="input-group">
+                <label for="tenure" class="block text-gray-700 font-medium mb-2">Loan Tenure (Years)</label>
+                <input type="number" id="tenure" placeholder="e.g., 5" class="w-full p-4 rounded-xl border-2 border-gray-200 focus:border-purple-500">
+            </div>
+        </div>
+
+        <button onclick="calculateHP()" class="button w-full rounded-2xl shadow-lg hover:shadow-xl mb-10">
+            Calculate
+        </button>
+
+        <!-- Results Display -->
+        <div id="results" class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-10 text-center">
+            <div id="repayableAmountBox" class="result-box p-6 rounded-2xl border border-gray-200">
+                <p class="text-gray-500 text-sm">Total Repayable Amount</p>
+                <p id="repayableAmount" class="text-3xl font-extrabold text-purple-600 mt-2">$0.00</p>
+            </div>
+            <div id="totalInterestBox" class="result-box p-6 rounded-2xl border border-gray-200">
+                <p class="text-gray-500 text-sm">Total Interest Paid</p>
+                <p id="totalInterest" class="text-3xl font-extrabold text-red-500 mt-2">$0.00</p>
+            </div>
+            <div id="monthlyInstallmentBox" class="result-box p-6 rounded-2xl border border-gray-200">
+                <p class="text-gray-500 text-sm">Monthly Installment</p>
+                <p id="monthlyInstallment" class="text-3xl font-extrabold text-green-500 mt-2">$0.00</p>
+            </div>
+        </div>
+        
+        <p id="errorMessage" class="text-center text-red-500 mt-4 font-medium hidden">
+            Please enter a valid value for all fields.
+        </p>
+
+        <!-- Graph Section -->
+        <div id="graphSection" class="mt-10 hidden">
+            <h2 class="text-2xl font-bold text-center text-gray-800 mb-6">Payment Schedule Graph</h2>
+            <div class="p-6 rounded-xl border border-gray-200 bg-white shadow-sm">
+                <canvas id="loanChart"></canvas>
+            </div>
+        </div>
+
+        <!-- Table Section -->
+        <div id="tableSection" class="mt-10 hidden">
+            <h2 class="text-2xl font-bold text-center text-gray-800 mb-6">Payment Schedule Table</h2>
+            <div class="p-6 rounded-xl border border-gray-200 bg-white shadow-sm overflow-x-auto">
+                <table id="paymentTable" class="min-w-full divide-y divide-gray-200">
+                    <thead class="bg-gray-50">
+                        <tr>
+                            <th class="py-3 px-2 text-xs font-medium text-gray-500 uppercase tracking-wider">Year</th>
+                            <th class="py-3 px-2 text-xs font-medium text-gray-500 uppercase tracking-wider">Principal Paid</th>
+                            <th class="py-3 px-2 text-xs font-medium text-gray-500 uppercase tracking-wider">Interest Paid</th>
+                            <th class="py-3 px-2 text-xs font-medium text-gray-500 uppercase tracking-wider">Total Paid</th>
+                            <th class="py-3 px-2 text-xs font-medium text-gray-500 uppercase tracking-wider">Balance</th>
+                        </tr>
+                    </thead>
+                    <tbody id="paymentTableBody" class="bg-white divide-y divide-gray-200">
+                        <!-- Table rows will be inserted here by JavaScript -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        
+        <!-- Legal Disclaimer -->
+        <p class="text-center text-xs text-gray-400 mt-10">
+            All calculations are for informational purposes only and may vary based on actual terms and conditions. This tool does not constitute financial advice.
+        </p>
+    </div>
+
+    <!-- Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <script>
+        let myChart = null; // Variable to hold the chart instance
+
+        function calculateHP() {
+            const principal = parseFloat(document.getElementById('principal').value);
+            const rate = parseFloat(document.getElementById('rate').value);
+            const tenure = parseFloat(document.getElementById('tenure').value);
+
+            const errorMessage = document.getElementById('errorMessage');
+            const graphSection = document.getElementById('graphSection');
+            const tableSection = document.getElementById('tableSection');
+
+            // Hide error message, graph, and table initially
+            errorMessage.classList.add('hidden');
+            graphSection.classList.add('hidden');
+            tableSection.classList.add('hidden');
+
+            // Basic validation for inputs
+            if (isNaN(principal) || isNaN(rate) || isNaN(tenure) || principal <= 0 || rate < 0 || tenure <= 0) {
+                errorMessage.classList.remove('hidden');
+                return;
+            }
+
+            // Calculation Logic
+            const totalInterest = principal * (rate / 100) * tenure;
+            const totalRepayableAmount = principal + totalInterest;
+            const monthlyInstallment = totalRepayableAmount / (tenure * 12);
+            
+            // Fixed interest and principal paid per year
+            const annualPrincipalPaid = principal / tenure;
+            const annualInterestPaid = totalInterest / tenure;
+
+            // Display results, formatted to 2 decimal places
+            document.getElementById('repayableAmount').textContent = `$${totalRepayableAmount.toFixed(2)}`;
+            document.getElementById('totalInterest').textContent = `$${totalInterest.toFixed(2)}`;
+            document.getElementById('monthlyInstallment').textContent = `$${monthlyInstallment.toFixed(2)}`;
+
+            // --- Graph Data and Table Generation ---
+            const years = [];
+            const principalData = [];
+            const interestData = [];
+            const balanceData = [];
+
+            let cumulativePrincipal = 0;
+            let cumulativeInterest = 0;
+            let remainingBalance = principal;
+            const tableBody = document.getElementById('paymentTableBody');
+            tableBody.innerHTML = ''; // Clear previous table data
+
+            for (let i = 1; i <= tenure; i++) {
+                years.push(`${i}yr`);
+                
+                cumulativePrincipal += annualPrincipalPaid;
+                cumulativeInterest += annualInterestPaid;
+                remainingBalance -= annualPrincipalPaid;
+                
+                principalData.push(cumulativePrincipal);
+                interestData.push(cumulativeInterest);
+                balanceData.push(remainingBalance);
+                
+                // Calculate the combined amount paid
+                const totalPaid = cumulativePrincipal + cumulativeInterest;
+
+                // Create table row
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td class="py-4 px-2 text-sm text-gray-500">${i}</td>
+                    <td class="py-4 px-2 text-sm text-gray-500">${cumulativePrincipal.toFixed(2)}</td>
+                    <td class="py-4 px-2 text-sm text-gray-500">${cumulativeInterest.toFixed(2)}</td>
+                    <td class="py-4 px-2 text-sm text-gray-500">${totalPaid.toFixed(2)}</td>
+                    <td class="py-4 px-2 text-sm text-gray-500">${Math.max(0, remainingBalance).toFixed(2)}</td>
+                `;
+                tableBody.appendChild(row);
+            }
+            
+            // Add a total row at the bottom of the table
+            const totalRow = document.createElement('tr');
+            totalRow.className = 'font-bold bg-gray-100';
+            totalRow.innerHTML = `
+                <td class="py-4 px-2 text-sm text-gray-700">Total</td>
+                <td class="py-4 px-2 text-sm text-gray-700">${principal.toFixed(2)}</td>
+                <td class="py-4 px-2 text-sm text-gray-700">${totalInterest.toFixed(2)}</td>
+                <td class="py-4 px-2 text-sm text-gray-700">${totalRepayableAmount.toFixed(2)}</td>
+                <td class="py-4 px-2 text-sm text-gray-700">0.00</td>
+            `;
+            tableBody.appendChild(totalRow);
+            
+            // Show the graph and table sections
+            graphSection.classList.remove('hidden');
+            tableSection.classList.remove('hidden');
+
+            // If a chart already exists, destroy it before creating a new one
+            if (myChart) {
+                myChart.destroy();
+            }
+
+            // Get the canvas context
+            const ctx = document.getElementById('loanChart').getContext('2d');
+
+            // Determine an appropriate step size for the y-axis ticks
+            const stepSize = Math.floor((principal / 8) / 100) * 100;
+
+            // Create the new chart
+            myChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: years,
+                    datasets: [
+                        {
+                            label: 'Principal',
+                            data: principalData,
+                            borderColor: '#5850ec',
+                            backgroundColor: 'rgba(88, 80, 236, 0.1)',
+                            tension: 0.2,
+                            pointRadius: 5,
+                            borderWidth: 3
+                        },
+                        {
+                            label: 'Interest',
+                            data: interestData,
+                            borderColor: '#ef4444',
+                            backgroundColor: 'rgba(239, 68, 68, 0.1)',
+                            tension: 0.2,
+                            pointRadius: 5,
+                            borderWidth: 3
+                        },
+                        {
+                            label: 'Balance',
+                            data: balanceData,
+                            borderColor: '#a3a3a3',
+                            backgroundColor: 'rgba(163, 163, 163, 0.1)',
+                            tension: 0.2,
+                            pointRadius: 5,
+                            borderWidth: 3
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        x: {
+                            grid: {
+                                display: false
+                            },
+                            title: {
+                                display: true,
+                                text: 'Years',
+                                font: {
+                                    size: 14,
+                                    weight: 'bold'
+                                }
+                            },
+                            ticks: {
+                                color: '#6b7280'
+                            }
+                        },
+                        y: {
+                            min: 0,
+                            title: {
+                                display: true,
+                                text: 'Amount ($)',
+                                font: {
+                                    size: 14,
+                                    weight: 'bold'
+                                }
+                            },
+                            ticks: {
+                                stepSize: stepSize,
+                                color: '#6b7280'
+                            }
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            display: true,
+                            position: 'top',
+                            labels: {
+                                boxWidth: 10,
+                                padding: 20,
+                                font: {
+                                    size: 14
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+    </script>
+</body>
+</html>
